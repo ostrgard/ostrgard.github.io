@@ -6,14 +6,14 @@
 <p id="message">Nothing is here.</p>
 <script>
 // Svend's sign-in relay. A provider sends the browser here after consent, to
-// /svend/callback (or /tesla/callback, Tesla's registered address). The state
+// /svend/callback. The state
 // Svend made is "<random>.<base64url of Svend's origin>"; the browser is sent
 // on to that origin's callback with the provider's answer, only when the origin
 // is an https address on a tailnet (*.ts.net). The code is useless without the
 // PKCE verifier and client secret that only Svend holds.
 (function () {
   var path = location.pathname.replace(/\/+$/, "");
-  if (path !== "/svend/callback" && path !== "/tesla/callback") return;
+  if (path !== "/svend/callback") return;
   var message = document.getElementById("message");
   message.textContent = "This address is not a Svend sign-in.";
   var query = new URLSearchParams(location.search);
