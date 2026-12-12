@@ -1,6 +1,37 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>Not found</title>
-<p>Nothing is here.</p>
-<p>If you just allowed Svend access in Tesla's sign-in, copy this page's whole address from the address bar into the waiting <code>tesla:provision</code> command.</p>
+<p id="message">Nothing is here.</p>
+<script>
+// Svend's sign-in relay. A provider sends the browser here after consent, to
+// /svend/callback (or /tesla/callback, Tesla's registered address). The state
+// Svend made is "<random>.<base64url of Svend's origin>"; the browser is sent
+// on to that origin's callback with the provider's answer, only when the origin
+// is an https address on a tailnet (*.ts.net). The code is useless without the
+// PKCE verifier and client secret that only Svend holds.
+(function () {
+  var path = location.pathname.replace(/\/+$/, "");
+  if (path !== "/svend/callback" && path !== "/tesla/callback") return;
+  var message = document.getElementById("message");
+  message.textContent = "This address is not a Svend sign-in.";
+  var query = new URLSearchParams(location.search);
+  var state = query.get("state") || "";
+  var dot = state.indexOf(".");
+  if (dot < 0 || (!query.get("code") && !query.get("error"))) return;
+  var origin;
+  try {
+    origin = atob(state.slice(dot + 1).replace(/-/g, "+").replace(/_/g, "/"));
+  } catch (error) {
+    return;
+  }
+  if (!/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.ts\.net(:[0-9]+)?$/.test(origin)) return;
+  var forward = new URLSearchParams();
+  ["code", "state", "error"].forEach(function (name) {
+    if (query.get(name) !== null) forward.set(name, query.get(name));
+  });
+  message.textContent = "Taking you back to Svend…";
+  location.replace(origin + "/api/connections/oauth/callback?" + forward.toString());
+})();
+</script>
